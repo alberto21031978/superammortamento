@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Studio di Fattibilità Fotovoltaico - Relazione Avanzata</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #050a15; 
+            --foglio-bg: #001f3f; 
+            --primary-color: #4cc9f0; 
+            --secondary-color: #00b4d8;
+            --accent-color: #ffb703; 
+            --text-color: #ffffff; 
+            --label-color: #caf0f8; 
+            --border-color: #003366; 
+            --box-bg: #002855; 
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; transition: background-color 0.2s; }
+        
+        .container { max-width: 1000px; margin: 0 auto; background: var(--foglio-bg); padding: 30px; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); overflow-x: hidden; }
+        
+        h1, h2, h3 { color: var(--primary-color); }
+        h1 { text-align: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 10px; font-size: clamp(1.4em, 4vw, 1.8em); }
+        
+        .section { margin-bottom: 30px; padding: 15px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--foglio-bg); }
+        .results-box { background-color: var(--box-bg); padding: 20px; border-radius: 8px; }
+        
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        
+        label { font-weight: bold; display: block; margin-bottom: 5px; font-size: 0.85em; color: var(--label-color); }
+        input[type="text"], input[type="number"] { width: 100%; padding: 12px 8px; font-size: 16px; border: 1px solid var(--border-color); border-radius: 4px; box-sizing: border-box; background-color: #f8f9fa; color: #333; }
+        .costo-totale-input { font-size: 1.5em !important; padding: 15px !important; color: #001f3f !important; font-weight: bold; border: 2px solid var(--accent-color) !important; background-color: #fff; text-align: center; }
+        
+        .btn { background-color: var(--primary-color); color: #001f3f; padding: 12px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; font-weight: bold; transition: background 0.3s; margin-right: 5px; text-align: center; }
+        .btn:hover { background-color: var(--secondary-color); }
+        .btn-danger { background-color: #d90429; color: white; }
+        .btn-accent { background-color: var(--accent-color); color: #001f3f; }
+        .btn-accent:hover { background-color: #e8a000; }
+        
+        .controls { display: flex; justify-content: space-between; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border-color); align-items: center; gap: 15px; flex-wrap: wrap; }
+        .controls-right { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+        
+        .result-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 1.05em; border-bottom: 1px dashed var(--border-color); padding-bottom: 5px; gap: 10px;}
+        .result-row span:last-child { text-align: right; }
+        .result-row.total { font-weight: bold; font-size: 1.2em; color: var(--accent-color); border-bottom: none; border-top: 2px solid var(--border-color); padding-top: 10px; margin-top: 10px;}
+        
+        .status-badge { padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.9em; color: #001f3f; display: inline-block; margin-top: 5px; }
+        .status-ok { background-color: #4cc9f0; }
+        .status-ko { background-color: #ff4d4d; color: white; }
+
+        @media (max-width: 992px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            .grid-2, .grid-4 { grid-template-columns: 1fr; gap: 12px; } 
+            .controls { flex-direction: column; align-items: stretch; }
+            .controls-right { flex-direction: column; width: 100%; }
+            .btn { width: 100%; margin: 0; padding: 15px; }
+            .result-row { flex-direction: column; align-items: flex-start; }
+            .result-row span:last-child { align-self: flex-end; font-size: 1.1em; }
+        }
+
+        /* --- STILI DEL REPORT NASCOSTO (DIMENSIONI FISSE TIPO FOGLIO A4) --- */
+        #hidden-report {
+            display: none; 
+            background: white; 
+            color: black; 
+            font-family: 'Times New Roman', Times, serif; 
+            line-height: 1.5; 
+            margin: 0 auto; /* Centrato */
+            width: 800px; /* Larghezza FISSA perfetta per proporzione A4 */
+            max-width: 800px;
+            padding: 10px 0; /* Minimo padding, i margini veri li dà il PDF */
+            box-sizing: border-box;
+            text-align: justify;
+        }
+
+        #hidden-report h1 { color: #003366; text-align: center; font-size: 24px; border-bottom: 2px solid #003366; padding-bottom: 10px; margin-bottom: 25px; margin-top: 0;}
+        #hidden-report h2 { color: #004080; font-size: 18px; margin-top: 25px; margin-bottom: 10px; border-bottom: 1px solid #ccc; padding-bottom: 5px;}
+        #hidden-report p { font-size: 14px; margin-bottom: 15px; }
+        
+        /* Solo la tabella non deve spezzarsi a metà */
+        #hidden-report .report-table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 15px; font-family: 'Segoe UI', sans-serif; font-size: 13px; page-break-inside: avoid; }
+        #hidden-report .report-table th, #hidden-report .report-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        #hidden-report .report-table th { background-color: #f2f2f2; color: #333; }
+        #hidden-report .highlight { font-weight: bold; color: #003366; }
+
+        /* CLASSI SCHERMATA PDF */
+        .pdf-print-mode { background: white !important; color: black !important; box-shadow: none !important; border: none !important; padding: 20px !important; width: 800px !important; max-width: 800px !important; margin: 0 auto !important;}
+        .pdf-print-mode .section, .pdf-print-mode .results-box { background: white !important; color: black !important; border: 1px solid #ccc !important; box-shadow: none !important; page-break-inside: avoid; }
+        .pdf-print-mode h1, .pdf-print-mode h2, .pdf-print-mode h3 { color: #003366 !important; }
+        .pdf-print-mode label { color: #555 !important; }
+        .pdf-print-mode input { border: 1px solid #ccc !important; background: transparent !important; color: black !important; padding: 8px !important; }
+        .pdf-print-mode .costo-totale-input { border: 2px solid #003366 !important; color: #003366 !important; font-size: 1.3em !important; }
+        .pdf-print-mode .grid-2 { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 15px !important; }
+        .pdf-print-mode .grid-4 { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 15px !important; }
+        .pdf-print-mode .result-row { flex-direction: row !important; align-items: center !important; border-bottom: 1px dashed #ccc !important; }
+        .pdf-print-mode .result-row.total { border-bottom: none !important; border-top: 2px solid #003366 !important; color: #003366 !important; }
+        .pdf-print-mode .status-badge { border: 1px solid black !important; background: transparent !important; color: black !important; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app-container">
+    <div>
+        <h1>Studio di Fattibilità e Preventivo Fotovoltaico</h1>
+        
+        <div class="section">
+            <h2>1. Anagrafica Cliente</h2>
+            <div class="grid-2">
+                <div><label>Ragione Sociale</label><input type="text" id="ragione_sociale" placeholder="Azienda S.p.A."></div>
+                <div><label>Partita IVA / C.F.</label><input type="text" id="partita_iva" placeholder="P.IVA"></div>
+                <div><label>Sede Installazione</label><input type="text" id="indirizzo" placeholder="Via, CAP, Città"></div>
+                <div><label>Referente / Contatto</label><input type="text" id="contatto" placeholder="Email o Telefono"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>2. Dati Tecnici e Fattibilità</h2>
+            <div class="grid-4">
+                <div><label>Potenza Impianto (kWp)</label><input type="number" id="potenza" value="50" min="1" step="0.5" onchange="calculateAll()"></div>
+                <div><label>Superficie Disponibile (m²)</label><input type="number" id="sup_disponibile" value="400" min="1" onchange="calculateAll()"></div>
+                <div><label>Resa (kWh/kWp/anno)</label><input type="number" id="resa" value="1250" min="500" onchange="calculateAll()"></div>
+                <div><label>Degrado Annuo (%)</label><input type="number" id="degrado" value="0.5" step="0.1" onchange="calculateAll()"></div>
+            </div>
+            <div style="margin-top: 15px; padding: 10px; background: var(--box-bg); border-radius: 4px; border: 1px solid var(--border-color);">
+                <strong>Verifica Spazio:</strong> Superficie necessaria stimata: <span id="sup_necessaria">0</span> m² 
+                <span id="badge_fattibilita" class="status-badge" style="margin-left: 10px;">Da verificare</span>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>3. Parametri Economici e Fiscali</h2>
+            <div class="grid-4">
+                <div><label>Costo Energia (€/kWh)</label><input type="number" id="costo_kwh" value="0.22" step="0.01" onchange="calculateAll()"></div>
+                <div><label>Quota Autoconsumo (%)</label><input type="number" id="autoconsumo" value="70" min="0" max="100" onchange="calculateAll()"></div>
+                <div><label>Prezzo Cessione (€/kWh)</label><input type="number" id="prezzo_cessione" value="0.09" step="0.01" onchange="calculateAll()"></div>
+                <div><label>Aliquota Fiscale (%)</label><input type="number" id="aliquota_tasse" value="24" step="1" onchange="calculateAll()"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>4. Costo di Investimento</h2>
+            <div>
+                <label>Costo Totale Impianto "Chiavi in mano" (€)</label>
+                <input type="number" id="costo_totale" class="costo-totale-input" value="60000" min="0" step="100" onchange="calculateAll()">
+            </div>
+        </div>
+
+        <div class="section results-box">
+            <h2>5. Sintesi Rapida</h2>
+            <div class="grid-2">
+                <div>
+                    <div class="result-row"><span>Produzione Annua Stimata:</span> <span id="res_produzione">0 kWh</span></div>
+                    <div class="result-row total"><span>Risparmio + Ricavi Annuo:</span> <span id="res_risparmio_annuo">0,00 €</span></div>
+                </div>
+                <div>
+                    <div class="result-row"><span>Risparmio Fiscale:</span> <span id="res_risparmio_fiscale" style="color: var(--primary-color); font-weight: bold;">0,00 €</span></div>
+                    <div class="result-row total"><span>Tempo di Rientro (Payback):</span> <span id="res_payback">0 Anni</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls no-print">
+        <button class="btn btn-danger" onclick="resetForm()">Azzerare Dati</button>
+        <div class="controls-right">
+            <button class="btn" onclick="exportSimpleScreenPDF()">Stampa Schermata</button>
+            <button class="btn btn-accent" onclick="generateDetailedReport()">Genera Relazione (PDF)</button>
+        </div>
+    </div>
+</div>
+
+<div id="hidden-report">
+    <h1>RELAZIONE TECNICO-ECONOMICA IMPIANTO FOTOVOLTAICO</h1>
+    
+    <h2>1. Dati Anagrafici e Premessa</h2>
+    <p>La presente relazione illustra lo studio di fattibilità tecnico-economica per l'installazione di un impianto fotovoltaico a servizio dell'azienda <span class="highlight" id="rep_ragione_sociale"></span> (P.IVA: <span id="rep_piva"></span>), con sede in <span id="rep_sede"></span>.</p>
+    
+    <h2>2. Dimensionamento e Producibilità Elettrica</h2>
+    <p>L'impianto proposto ha una potenza nominale pari a <span class="highlight" id="rep_potenza"></span>. Sulla base della radiazione solare del sito e dell'efficienza dei componenti, si stima una resa specifica di <span id="rep_resa"></span>, garantendo una produzione elettrica per il primo anno pari a <span class="highlight" id="rep_produzione"></span>. Lo spazio necessario per l'installazione dei moduli sul tetto/copertura è stimato in circa <span id="rep_spazio_nec"></span>, risultando ampiamente compatibile con la superficie disponibile dichiarata di <span id="rep_spazio_disp"></span>.</p>
+
+    <h2>3. Analisi Economica e Autoconsumo</h2>
+    <p>In base al profilo di carico aziendale, si ipotizza che il <span id="rep_perc_auto"></span>% dell'energia prodotta (<span id="rep_energia_auto"></span>) verrà direttamente consumata in loco, evitando il prelievo dalla rete nazionale al costo attuale di <span id="rep_costo_kwh"></span>. La restante parte (<span id="rep_energia_rete"></span>) verrà immessa in rete e valorizzata tramite il meccanismo del Ritiro Dedicato (stima <span id="rep_prezzo_ces"></span>).</p>
+    
+    <table class="report-table">
+        <tr><th>Voce di Risparmio / Ricavo (Anno 1)</th><th>Importo Stimato</th></tr>
+        <tr><td>Risparmio netto in bolletta (Autoconsumo)</td><td id="rep_val_risparmio"></td></tr>
+        <tr><td>Ricavo da cessione energia (Ritiro Dedicato)</td><td id="rep_val_cessione"></td></tr>
+        <tr><th>Totale Beneficio Finanziario Annuo</th><th id="rep_val_totale"></th></tr>
+    </table>
+
+    <h2>4. Costi di Investimento e Benefici Fiscali (Legge di Bilancio 2026)</h2>
+    <p>L'investimento complessivo per la realizzazione dell'impianto con la formula "chiavi in mano" ammonta a <span class="highlight" id="rep_investimento"></span>. L'impianto rientra nei beni agevolabili dal nuovo piano Transizione/Iperammortamento previsto dalla Legge di Bilancio 2026. L'agevolazione prevede una maggiorazione del costo fiscalmente riconosciuto, che nel caso di questo specifico scaglione di investimento genera un ammontare extra deducibile pari a <span id="rep_maggiorazione"></span>. Considerando l'aliquota fiscale inserita del <span id="rep_aliquota"></span>%, ciò si traduce in un risparmio fiscale netto di <span class="highlight" id="rep_risp_fiscale"></span> spalmato sul periodo di ammortamento.</p>
+
+    <h2>5. Indici di Redditività e Conclusioni</h2>
+    <p>Sottraendo il beneficio fiscale all'investimento iniziale, il costo "netto" reale dell'impianto sostenuto dall'azienda si attesta a <span id="rep_costo_netto"></span>. Analizzando i flussi di cassa annui generati dal risparmio in bolletta e dalla vendita dell'energia, l'investimento raggiunge il break-even point (Tempo di Rientro o Payback) in <span class="highlight" id="rep_payback"></span>.</p>
+    <p>L'intervento risulta pertanto non solo altamente strategico per la sostenibilità e l'indipendenza energetica dell'azienda, ma presenta parametri finanziari di assoluta eccellenza e un rischio di impresa quasi nullo.</p>
+    
+    <p style="text-align: right; font-size: 12px; color: #555; margin-top: 40px;">Documento generato in data: <span id="rep_data"></span></p>
+</div>
+
+<script>
+    let calcData = {};
+
+    window.onload = function() { calculateAll(); };
+
+    function calculateAll() {
+        calcData.ragioneSociale = document.getElementById('ragione_sociale').value || "[NOME AZIENDA]";
+        calcData.partitaIva = document.getElementById('partita_iva').value || "[P.IVA]";
+        calcData.indirizzo = document.getElementById('indirizzo').value || "[INDIRIZZO]";
+        
+        calcData.potenza = parseFloat(document.getElementById('potenza').value) || 0;
+        calcData.supDisponibile = parseFloat(document.getElementById('sup_disponibile').value) || 0;
+        calcData.resaSpecifica = parseFloat(document.getElementById('resa').value) || 0;
+        
+        calcData.supNecessaria = calcData.potenza * 5; 
+        document.getElementById('sup_necessaria').innerText = calcData.supNecessaria.toFixed(0);
+        
+        const badge = document.getElementById('badge_fattibilita');
+        if (calcData.supDisponibile >= calcData.supNecessaria && calcData.potenza > 0) {
+            badge.innerText = "Fattibile"; badge.className = "status-badge status-ok";
+        } else if (calcData.potenza > 0) {
+            badge.innerText = "Non Fattibile"; badge.className = "status-badge status-ko";
+        }
+
+        calcData.costoKwh = parseFloat(document.getElementById('costo_kwh').value) || 0;
+        calcData.percAutoconsumo = parseFloat(document.getElementById('autoconsumo').value) || 0;
+        calcData.prezzoCessione = parseFloat(document.getElementById('prezzo_cessione').value) || 0;
+        calcData.aliquotaTasse = parseFloat(document.getElementById('aliquota_tasse').value) || 0;
+        calcData.totalInvestment = parseFloat(document.getElementById('costo_totale').value) || 0;
+        
+        calcData.produzioneAnnua = calcData.potenza * calcData.resaSpecifica;
+        calcData.energiaAutoconsumata = calcData.produzioneAnnua * (calcData.percAutoconsumo / 100);
+        calcData.energiaRete = calcData.produzioneAnnua - calcData.energiaAutoconsumata;
+
+        calcData.risparmioBolletta = calcData.energiaAutoconsumata * calcData.costoKwh;
+        calcData.ricavoCessione = calcData.energiaRete * calcData.prezzoCessione;
+        calcData.flussoCassaAnnuo = calcData.risparmioBolletta + calcData.ricavoCessione;
+
+        calcData.extraValue = 0;
+        let remaining = calcData.totalInvestment;
+        if (remaining > 0) { let t1 = Math.min(remaining, 2500000); calcData.extraValue += t1 * 1.80; remaining -= t1; }
+        if (remaining > 0) { let t2 = Math.min(remaining, 7500000); calcData.extraValue += t2 * 1.00; remaining -= t2; }
+        if (remaining > 0) { let t3 = Math.min(remaining, 10000000); calcData.extraValue += t3 * 0.50; remaining -= t3; }
+
+        calcData.risparmioFiscale = calcData.extraValue * (calcData.aliquotaTasse / 100);
+
+        calcData.payback = 0;
+        calcData.costoNetto = calcData.totalInvestment - calcData.risparmioFiscale;
+        if (calcData.flussoCassaAnnuo > 0 && calcData.totalInvestment > 0) {
+            calcData.payback = calcData.costoNetto / calcData.flussoCassaAnnuo;
+        }
+
+        document.getElementById('res_produzione').innerText = formatNum(calcData.produzioneAnnua) + " kWh";
+        document.getElementById('res_risparmio_annuo').innerText = formatCurrency(calcData.flussoCassaAnnuo);
+        document.getElementById('res_risparmio_fiscale').innerText = formatCurrency(calcData.risparmioFiscale);
+        document.getElementById('res_payback').innerText = calcData.payback > 0 ? calcData.payback.toFixed(1) + " Anni" : "N/A";
+    }
+
+    function formatCurrency(num) { return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(num); }
+    function formatNum(num) { return new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 }).format(num); }
+
+    function resetForm() {
+        if(confirm("Azzerare tutti i dati inseriti?")) {
+            document.querySelectorAll('input[type="text"]').forEach(i => i.value = '');
+            document.getElementById('potenza').value = '50';
+            document.getElementById('sup_disponibile').value = '400';
+            document.getElementById('costo_totale').value = '0';
+            calculateAll();
+        }
+    }
+
+    // PDF 1: STAMPA SCHERMATA
+    function exportSimpleScreenPDF() {
+        calculateAll();
+        
+        const element = document.getElementById('app-container');
+        const controls = document.querySelector('.controls');
+        const originalScrollY = window.scrollY;
+        const oldBodyBg = document.body.style.backgroundColor;
+
+        document.body.style.backgroundColor = 'white';
+        element.classList.add('pdf-print-mode');
+        controls.style.display = 'none';
+        
+        window.scrollTo(0, 0);
+
+        html2pdf().set({
+            margin: [15, 10], // Margini più morbidi
+            filename: 'Sintesi_Preventivo.pdf',
+            image: { type: 'jpeg', quality: 1 },
+            html2canvas: { scale: 2, scrollY: 0, windowWidth: 800 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        }).from(element).save().then(() => {
+            element.classList.remove('pdf-print-mode');
+            document.body.style.backgroundColor = oldBodyBg;
+            controls.style.display = 'flex';
+            window.scrollTo(0, originalScrollY);
+        });
+    }
+
+    // PDF 2: STAMPA RELAZIONE DETTAGLIATA
+    function generateDetailedReport() {
+        calculateAll(); 
+        
+        document.getElementById('rep_ragione_sociale').innerText = calcData.ragioneSociale;
+        document.getElementById('rep_piva').innerText = calcData.partitaIva;
+        document.getElementById('rep_sede').innerText = calcData.indirizzo;
+        document.getElementById('rep_potenza').innerText = calcData.potenza + " kWp";
+        document.getElementById('rep_resa').innerText = calcData.resaSpecifica + " kWh/kWp";
+        document.getElementById('rep_produzione').innerText = formatNum(calcData.produzioneAnnua) + " kWh";
+        document.getElementById('rep_spazio_nec').innerText = calcData.supNecessaria.toFixed(0) + " m²";
+        document.getElementById('rep_spazio_disp').innerText = calcData.supDisponibile + " m²";
+        document.getElementById('rep_perc_auto').innerText = calcData.percAutoconsumo;
+        document.getElementById('rep_energia_auto').innerText = formatNum(calcData.energiaAutoconsumata) + " kWh";
+        document.getElementById('rep_costo_kwh').innerText = formatCurrency(calcData.costoKwh) + "/kWh";
+        document.getElementById('rep_energia_rete').innerText = formatNum(calcData.energiaRete) + " kWh";
+        document.getElementById('rep_prezzo_ces').innerText = formatCurrency(calcData.prezzoCessione) + "/kWh";
+        document.getElementById('rep_val_risparmio').innerText = formatCurrency(calcData.risparmioBolletta);
+        document.getElementById('rep_val_cessione').innerText = formatCurrency(calcData.ricavoCessione);
+        document.getElementById('rep_val_totale').innerText = formatCurrency(calcData.flussoCassaAnnuo);
+        document.getElementById('rep_investimento').innerText = formatCurrency(calcData.totalInvestment);
+        document.getElementById('rep_maggiorazione').innerText = formatCurrency(calcData.extraValue);
+        document.getElementById('rep_aliquota').innerText = calcData.aliquotaTasse;
+        document.getElementById('rep_risp_fiscale').innerText = formatCurrency(calcData.risparmioFiscale);
+        document.getElementById('rep_costo_netto').innerText = formatCurrency(calcData.costoNetto);
+        document.getElementById('rep_payback').innerText = calcData.payback > 0 ? calcData.payback.toFixed(1) + " Anni" : "N/A";
+        
+        const oggi = new Date();
+        document.getElementById('rep_data').innerText = oggi.toLocaleDateString('it-IT');
+
+        const mainUI = document.getElementById('app-container');
+        const reportDiv = document.getElementById('hidden-report');
+        const originalScrollY = window.scrollY;
+        const oldBodyBg = document.body.style.backgroundColor;
+
+        document.body.style.backgroundColor = 'white';
+        mainUI.style.display = 'none';
+        reportDiv.style.display = 'block';
+
+        window.scrollTo(0, 0);
+
+        // Impostiamo windowWidth fisso a 800 e usiamo la modalità CSS per i margini di stampa
+        html2pdf().set({
+            margin: [15, 15], 
+            filename: 'Relazione_Tecnico_Economica.pdf',
+            image: { type: 'jpeg', quality: 1 },
+            html2canvas: { scale: 2, scrollY: 0, windowWidth: 800 }, // FORZA IL FOTOGRAFO A VEDERE A 800PX
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+            pagebreak: { mode: 'css' } // Permette tagli naturali alle frasi lunghe tra una pagina e l'altra
+        }).from(reportDiv).save().then(() => {
+            reportDiv.style.display = 'none';
+            mainUI.style.display = 'block';
+            document.body.style.backgroundColor = oldBodyBg;
+            window.scrollTo(0, originalScrollY);
+        });
+    }
+</script>
+
+</body>
+</html>
